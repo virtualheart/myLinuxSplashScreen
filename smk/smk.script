@@ -1,31 +1,178 @@
-Window.SetBackgroundTopColor (0.16, 0.00, 0.12);     # Nice colour on top of the screen fading to
-Window.SetBackgroundBottomColor (0.16, 0.00, 0.12);  # an equally nice colour on the bottom
+# -----------------------------------------------------------
+# Virtual Heart - animated Plymouth splash (layered version)
+#   * background ring spins slowly
+#   * the figure breathes / sways and throbs with every heartbeat
+#   * the heart glow beats (lub-dub)
+#   * the name "VIRTUAL HEART" pulses with the beat
+#   * a heartbeat (ECG) sweep runs left -> right along the pulse lines
+# Layers: ring.png figure.png heart.png name.png under.png ecg<N>.png
+# Loop length is 6 seconds (assumes ~50 refreshes per second).
+# -----------------------------------------------------------
 
-#Window.SetBackgroundTopColor (0, 0, 0);           # Black
-#Window.SetBackgroundBottomColor (0, 0, 0);  # an equally nice brown on the bottom
+Window.SetBackgroundTopColor (0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor (0.0, 0.0, 0.0);
 
-for (i = 0; i < 47; i++)
+pi = 3.14159265;
+FPS = 50;
+
+# ---- layer canvas geometry (all numbers are in layer-canvas pixels) ----
+# ring.png / figure.png are 1240 x 1240, the ring centre is the canvas centre.
+VIEW    = 1180;      # square part of the canvas shown on screen
+VIEW_CX = 620;
+VIEW_CY = 650;
+
+sw = Window.GetWidth ();
+sh = Window.GetHeight ();
+if (sw < sh) { short_side = sw; } else { short_side = sh; }
+sc = short_side * 0.96 / VIEW;                      # canvas px -> screen px
+org_x = sw / 2 - VIEW_CX * sc;                      # screen position of canvas (0,0)
+org_y = sh / 2 - VIEW_CY * sc;
+
+fun place_x (cx) { return org_x + cx * sc; }
+fun place_y (cy) { return org_y + cy * sc; }
+
+fun load_layer (file)
 {
-  image_arr[i] = Image(i + ".png");
+  img = Image (file);
+  return img.Scale (img.GetWidth () * sc, img.GetHeight () * sc);
 }
-image_sprite = Sprite();
 
+# ---- layers ----
+ring_img = load_layer ("ring.png");
+ring     = Sprite (ring_img);
+ring.SetZ (10);
+ring.SetX (place_x (0));
+ring.SetY (place_y (0));
 
-image_sprite.SetX(Window.GetWidth() / 2 - image_arr[0].GetWidth() / 2); # Place in the centre
-image_sprite.SetY(Window.GetHeight() / 2 - image_arr[0].GetHeight() / 2);
+figure_img = load_layer ("figure.png");
+figure     = Sprite (figure_img);
+figure.SetZ (20);
+figure.SetX (place_x (0));
+figure.SetY (place_y (0));
 
-progress = 0;
+HEART_X = 531;  HEART_Y = 427;
+heart_img = load_layer ("heart.png");
+heart     = Sprite (heart_img);
+heart.SetZ (30);
+heart.SetOpacity (0.1);
+heart.SetX (place_x (HEART_X));
+heart.SetY (place_y (HEART_Y));
+
+name_img = load_layer ("name.png");
+name     = Sprite (name_img);
+name.SetZ (40);
+name.SetX (place_x (351));
+name.SetY (place_y (1010));
+
+under_img = load_layer ("under.png");
+under     = Sprite (under_img);
+under.SetZ (40);
+under.SetX (place_x (283));
+under.SetY (place_y (1154));
+
+# ---- ECG slices (26 px wide, only the slices that contain line pixels) ----
+SLICE_W = 26;
+ECG_Y   = 1005;
+slice_count = 0;
+ecg_idx[slice_count] = 2; ecg_img[slice_count] = load_layer ("ecg2.png"); slice_count++;
+ecg_idx[slice_count] = 3; ecg_img[slice_count] = load_layer ("ecg3.png"); slice_count++;
+ecg_idx[slice_count] = 4; ecg_img[slice_count] = load_layer ("ecg4.png"); slice_count++;
+ecg_idx[slice_count] = 5; ecg_img[slice_count] = load_layer ("ecg5.png"); slice_count++;
+ecg_idx[slice_count] = 6; ecg_img[slice_count] = load_layer ("ecg6.png"); slice_count++;
+ecg_idx[slice_count] = 7; ecg_img[slice_count] = load_layer ("ecg7.png"); slice_count++;
+ecg_idx[slice_count] = 8; ecg_img[slice_count] = load_layer ("ecg8.png"); slice_count++;
+ecg_idx[slice_count] = 9; ecg_img[slice_count] = load_layer ("ecg9.png"); slice_count++;
+ecg_idx[slice_count] = 10; ecg_img[slice_count] = load_layer ("ecg10.png"); slice_count++;
+ecg_idx[slice_count] = 11; ecg_img[slice_count] = load_layer ("ecg11.png"); slice_count++;
+ecg_idx[slice_count] = 12; ecg_img[slice_count] = load_layer ("ecg12.png"); slice_count++;
+ecg_idx[slice_count] = 13; ecg_img[slice_count] = load_layer ("ecg13.png"); slice_count++;
+ecg_idx[slice_count] = 31; ecg_img[slice_count] = load_layer ("ecg31.png"); slice_count++;
+ecg_idx[slice_count] = 32; ecg_img[slice_count] = load_layer ("ecg32.png"); slice_count++;
+ecg_idx[slice_count] = 33; ecg_img[slice_count] = load_layer ("ecg33.png"); slice_count++;
+ecg_idx[slice_count] = 34; ecg_img[slice_count] = load_layer ("ecg34.png"); slice_count++;
+ecg_idx[slice_count] = 35; ecg_img[slice_count] = load_layer ("ecg35.png"); slice_count++;
+ecg_idx[slice_count] = 36; ecg_img[slice_count] = load_layer ("ecg36.png"); slice_count++;
+ecg_idx[slice_count] = 37; ecg_img[slice_count] = load_layer ("ecg37.png"); slice_count++;
+ecg_idx[slice_count] = 38; ecg_img[slice_count] = load_layer ("ecg38.png"); slice_count++;
+ecg_idx[slice_count] = 39; ecg_img[slice_count] = load_layer ("ecg39.png"); slice_count++;
+ecg_idx[slice_count] = 40; ecg_img[slice_count] = load_layer ("ecg40.png"); slice_count++;
+ecg_idx[slice_count] = 41; ecg_img[slice_count] = load_layer ("ecg41.png"); slice_count++;
+ecg_idx[slice_count] = 42; ecg_img[slice_count] = load_layer ("ecg42.png"); slice_count++;
+ecg_idx[slice_count] = 43; ecg_img[slice_count] = load_layer ("ecg43.png"); slice_count++;
+ecg_idx[slice_count] = 44; ecg_img[slice_count] = load_layer ("ecg44.png"); slice_count++;
+ecg_idx[slice_count] = 45; ecg_img[slice_count] = load_layer ("ecg45.png"); slice_count++;
+
+for (i = 0; i < slice_count; i++) {
+  ecg[i] = Sprite (ecg_img[i]);
+  ecg[i].SetZ (35);
+  ecg[i].SetX (place_x (ecg_idx[i] * SLICE_W));
+  ecg[i].SetY (place_y (ECG_Y));
+  ecg[i].SetOpacity (0.30);
+}
+
+# ---- timing ----
+phase = 0;
+
+# lub-dub heartbeat envelope, 0..1. One beat = 1.5 s
+fun heartbeat (t)
+{
+  b = (t % 1.5) / 1.5;
+  v = 0;
+  if (b < 0.18) {
+    s = Math.Sin (pi * b / 0.18);
+    v = s * s;
+  } else if (b > 0.26 && b < 0.42) {
+    s = Math.Sin (pi * (b - 0.26) / 0.16);
+    v = 0.65 * s * s;
+  }
+  return v;
+}
 
 fun refresh_callback ()
-  {
-    image_sprite.SetImage(image_arr[Math.Int(progress/3) % 50 ]);
-    progress++;
+{
+  t = phase / FPS;                                   # seconds
+  beat = heartbeat (t);
+
+  # --- ring: 60 deg / second clockwise (full turn every 6 s).
+  #     Rotating a big image is the costly part, so it is refreshed every 2nd frame.
+  if (phase % 2 == 0) {
+    ring.SetImage (ring_img.Rotate (t * (pi / 3)));
   }
-  
+
+  # --- figure: slow breathing, tiny sway, small throb on each beat (canvas px)
+  fy = Math.Sin (2 * pi * t / 3) * 5 - beat * 3;
+  fx = Math.Sin (2 * pi * t / 6) * 3;
+  figure.SetX (place_x (fx));
+  figure.SetY (place_y (fy));
+
+  # --- heart glow follows the figure and beats
+  heart.SetX (place_x (HEART_X + fx));
+  heart.SetY (place_y (HEART_Y + fy));
+  heart.SetOpacity (0.10 + 0.90 * beat);
+
+  # --- name + decoration pulse with the beat
+  name.SetOpacity (0.72 + 0.28 * beat);
+  under.SetOpacity (0.55 + 0.45 * beat);
+
+  # --- ECG sweep, left -> right, one pass every 3 s, with a fading tail
+  head = 40 + ((t % 3) / 3) * 1160;                  # canvas x of the scan head
+  for (i = 0; i < slice_count; i++) {
+    sx = ecg_idx[i] * SLICE_W + SLICE_W / 2;
+    d = head - sx;
+    o = 0.30;
+    if (d > -14 && d < 300) {
+      if (d < 0) { u = 1.0; } else { u = 1.0 - d / 300; }
+      o = 0.30 + 0.70 * u * u;
+    }
+    ecg[i].SetOpacity (o);
+  }
+
+  phase++;
+}
+
 Plymouth.SetRefreshFunction (refresh_callback);
 
-
-#sudo update-alternatives --install /lib/plymouth/themes/default.plymouth default.plymouth /lib/plymouth/themes/mytheme/mytheme.plymouth 100
-#sudo update-alternatives --config default.plymouth
-#sudo update-initramfs -u
-
+# Install / activate notes:
+# sudo cp -r smk /usr/share/plymouth/themes/
+# sudo plymouth-set-default-theme smk -R
+# sudo update-initramfs -u

@@ -1,0 +1,22 @@
+# Virtual Heart — Plymouth preview theme (shown by plymouthd --mode=preview)
+Window.SetBackgroundTopColor (0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor (0.0, 0.0, 0.0);
+
+preview_image = Image("preview-logo.png");
+
+screen_ratio = Window.GetHeight() / Window.GetWidth();
+bg_ratio = preview_image.GetHeight() / preview_image.GetWidth();
+
+if (screen_ratio > bg_ratio) {
+  scale_factor = Window.GetHeight() / preview_image.GetHeight();
+} else {
+  scale_factor = Window.GetWidth() / preview_image.GetWidth();
+}
+
+scaled = preview_image.Scale(preview_image.GetWidth() * scale_factor,
+                             preview_image.GetHeight() * scale_factor);
+
+preview_sprite = Sprite(scaled);
+preview_sprite.SetX(Window.GetWidth() / 2 - scaled.GetWidth() / 2);
+preview_sprite.SetY(Window.GetHeight() / 2 - scaled.GetHeight() / 2);
+preview_sprite.SetZ(0);
